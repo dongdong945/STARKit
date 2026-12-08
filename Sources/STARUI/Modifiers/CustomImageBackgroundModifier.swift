@@ -187,6 +187,21 @@ struct CustomImageBackgroundContentModifier: ViewModifier {
     private var scrollOffset: CGFloat = 0
 
     func body(content: Content) -> some View {
+        switch style {
+        case .fixed:
+            // 固定背景不依赖偏移，跳过滚动监听及逐帧状态更新
+            background(content, scrollOffset: 0)
+        case .scroll, .stickyTop, .stretchyTop:
+            background(content, scrollOffset: scrollOffset)
+                .onScrollGeometryChange(for: CGFloat.self) { geometry in
+                    geometry.contentOffset.y + geometry.contentInsets.top
+                } action: { _, newValue in
+                    scrollOffset = newValue
+                }
+        }
+    }
+
+    private func background(_ content: Content, scrollOffset: CGFloat) -> some View {
         content
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background {
@@ -198,11 +213,6 @@ struct CustomImageBackgroundContentModifier: ViewModifier {
                     scaling: scaling,
                     scrollOffset: scrollOffset
                 )
-            }
-            .onScrollGeometryChange(for: CGFloat.self) { geometry in
-                geometry.contentOffset.y + geometry.contentInsets.top
-            } action: { _, newValue in
-                scrollOffset = newValue
             }
     }
 }
